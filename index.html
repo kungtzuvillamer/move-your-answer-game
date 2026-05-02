@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MOVE YOUR ANSWER - ESL Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Andika', sans-serif; background: #0d1117; color: white; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        
+        #fullscreen-btn { position: fixed; top: 15px; right: 15px; padding: 10px 20px; background: rgba(0,0,0,0.5); color: white; border: 1px solid white; border-radius: 8px; cursor: pointer; z-index: 600; font-family: 'Andika'; }
+
+        /* VIBRANT START SCREEN */
+        #start-screen { 
+            position: fixed; inset: 0; 
+            background: linear-gradient(125deg, #ff0055, #ffcc00, #00ccff, #9900ff);
+            background-size: 400% 400%;
+            animation: gradientBG 10s ease infinite;
+            z-index: 100; display: flex; flex-direction: column; align-items: center; 
+        }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        .bg-icon { position: absolute; font-size: 250px; filter: drop-shadow(0 0 20px rgba(0,0,0,0.2)); animation: float 12s infinite linear; opacity: 0.3; pointer-events: none; }
+        @keyframes float { 0% { transform: translateY(110vh) rotate(0deg); } 100% { transform: translateY(-40vh) rotate(360deg); } }
+
+        h1.main-title { 
+            font-size: 15vw; line-height: 0.85; margin-top: 15vh; color: white; text-align: center;
+            text-transform: uppercase; font-weight: 900; text-shadow: 10px 10px 0px rgba(0,0,0,0.2); 
+            z-index: 10; animation: titleMove 2.5s ease-in-out infinite alternate;
+        }
+        @keyframes titleMove { 0% { transform: translateY(0); } 100% { transform: translateY(-30px); } }
+
+        .practice-btn { 
+            position: absolute; bottom: 8vh; padding: 15px 40px; font-size: 24px;
+            cursor: pointer; background: white; color: #ff0055; border: none; border-radius: 50px; font-weight: bold; z-index: 11;
+        }
+
+        /* INSTRUCTION OVERLAY (Interactive) */
+        #instruction-overlay {
+            position: fixed; inset: 0; z-index: 400; 
+            display: none; flex-direction: column; justify-content: center; align-items: center; 
+            background: rgba(0,0,0,0.85); cursor: pointer;
+        }
+        #instruction-text { font-size: 8vw; font-weight: bold; color: #ffca28; text-shadow: 0 0 40px black; text-align: center; pointer-events: none; }
+
+        /* READY SCREEN */
+        #ready-screen {
+            position: fixed; inset: 0; z-index: 450; display: none;
+            background: linear-gradient(to bottom, #1a2a6c, #b21f1f, #fdbb2d);
+            flex-direction: column; justify-content: center; align-items: center;
+        }
+        .huge-ready-btn {
+            font-size: 7vw; line-height: 1.1; padding: 60px 100px;
+            cursor: pointer; background: #2ecc71; color: white; border: none;
+            border-radius: 40px; font-weight: 900; font-family: 'Andika';
+            text-transform: uppercase; box-shadow: 0 20px 0 #1a7a3e;
+            animation: pulse 1s infinite alternate;
+        }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+        /* GAMEPLAY AREA */
+        #display-container { display: flex; align-items: center; justify-content: center; width: 100%; height: 100vh; transition: all 0.8s ease; position: absolute; top: 0; z-index: 5; }
+        #display-container.top { height: 20vh; transform: scale(0.45); top: 1vh; }
+        .big-word { font-size: 15vw; color: #ffca28; text-transform: lowercase; font-weight: bold; text-align: center; }
+        .big-photo { height: 65vh; border: 15px solid white; border-radius: 40px; background: white; }
+        
+        #options-grid { display: none; grid-template-columns: repeat(3, 1fr); gap: 20px; width: 98%; height: 75vh; margin-top: 20vh; padding: 10px; }
+        .option-card { background: #161b22; border: 10px solid #30363d; border-radius: 40px; display: flex; flex-direction: column; align-items: center; padding: 15px; transition: 0.5s; }
+        
+        /* Video filter to make it brighter */
+        .option-card video { width: 100%; height: 50%; object-fit: cover; border-radius: 25px; background: #000; filter: brightness(1.2); }
+        
+        .option-content { font-size: 5vw; font-weight: bold; color: #58a6ff; margin-top: 20px; text-transform: lowercase; text-align: center; }
+        .option-img { height: 200px; background: white; border: 8px solid white; border-radius: 20px; margin-top: 10px; }
+
+        .reveal .correct { border-color: #2ecc71; background: #052614; transform: scale(1.05); box-shadow: 0 0 100px #2ecc71; z-index: 10; }
+        .reveal .option-card:not(.correct) { opacity: 0.1; filter: grayscale(1); }
+    </style>
+</head>
+<body>
+
+    <button id="fullscreen-btn" onclick="toggleFullScreen()">Full Screen</button>
+
+    <div id="start-screen">
+        <div id="icon-bg"></div>
+        <h1 class="main-title">MOVE YOUR<br>ANSWER</h1>
+        <button class="practice-btn" onclick="initPractice()">Let's Practice</button>
+    </div>
+
+    <div id="instruction-overlay" onclick="nextStep()">
+        <div id="instruction-text"></div>
+    </div>
+
+    <div id="ready-screen">
+        <button class="huge-ready-btn" onclick="startActualGame()">Are you ready?<br>Stand up!<br>Let's Start!</button>
+    </div>
+
+    <div id="display-container">
+        <div id="question-slot"></div>
+    </div>
+
+    <div id="options-grid">
+        <div class="option-card" id="opt0"><video autoplay loop muted playsinline id="vid0"></video><div class="option-content" id="choice0"></div></div>
+        <div class="option-card" id="opt1"><video autoplay loop muted playsinline id="vid1"></video><div class="option-content" id="choice1"></div></div>
+        <div class="option-card" id="opt2"><video autoplay loop muted playsinline id="vid2"></video><div class="option-content" id="choice2"></div></div>
+    </div>
+
+    <script>
+        const allVideos = ["https://ik.imagekit.io/3cmdu72xx/action1.mp4?tr=orig", "https://ik.imagekit.io/3cmdu72xx/action2.mp4?tr=orig", "https://ik.imagekit.io/3cmdu72xx/action3.mp4?tr=orig"];
+        const imgs = {
+            hamburgers: "https://i.ibb.co/gKd4QS6/hamburgers.png", a_hamburger: "https://i.ibb.co/8nCS20G4/a-hamburger.png",
+            hot_dogs: "https://i.ibb.co/tT2JMtFL/hot-dogs.png", a_hot_dog: "https://i.ibb.co/HsZxJrm/a-hot-dog.png",
+            juice: "https://i.ibb.co/DD3Yb666/juice.png", milk: "https://i.ibb.co/VcHhk2cs/milk.png",
+            water: "https://i.ibb.co/MxJXMbn0/water.png", ice_cream: "https://i.ibb.co/JjPSy4hh/ice-cream.png"
+        };
+
+        const wordPool = [
+            { qType: 'word', qVal: 'juice', correctAns: imgs.juice, wrong: [imgs.milk, imgs.water] },
+            { qType: 'word', qVal: 'two hot dogs', correctAns: imgs.hot_dogs, wrong: [imgs.a_hamburger, imgs.ice_cream] },
+            { qType: 'word', qVal: 'milk', correctAns: imgs.milk, wrong: [imgs.juice, imgs.water] },
+            { qType: 'word', qVal: 'a hamburger', correctAns: imgs.a_hamburger, wrong: [imgs.a_hot_dog, imgs.hamburgers] }
+        ];
+
+        const photoPool = [
+            { qType: 'photo', qVal: imgs.hamburgers, correctAns: 'two hamburgers', wrong: ['a hamburger', 'two hot dogs'] },
+            { qType: 'photo', qVal: imgs.water, correctAns: 'water', wrong: ['juice', 'milk'] },
+            { qType: 'photo', qVal: imgs.juice, correctAns: 'juice', wrong: ['milk', 'water'] },
+            { qType: 'photo', qVal: imgs.ice_cream, correctAns: 'ice cream', wrong: ['milk', 'juice'] }
+        ];
+
+        let fullGameData = [];
+        let gameIndex = 0;
+        let currentStep = 0;
+
+        // Start Screen Decoration
+        const bg = document.getElementById('icon-bg');
+        ['🏃', '🤸', '🏋️', '🧘', '⛹️'].forEach(emoji => {
+            const span = document.createElement('span');
+            span.className = 'bg-icon';
+            span.innerText = emoji;
+            span.style.left = Math.random() * 90 + 'vw';
+            span.style.animationDuration = (Math.random() * 5 + 7) + 's';
+            bg.appendChild(span);
+        });
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+            else document.exitFullscreen();
+        }
+
+        // --- PRACTICE SECTION ---
+        function initPractice() {
+            document.getElementById('start-screen').style.display = 'none';
+            renderLevel({ qType: 'word', qVal: 'juice', correctAns: imgs.juice, wrong: [imgs.milk, imgs.water] });
+            currentStep = 1;
+            showStep();
+        }
+
+        function showStep() {
+            const overlay = document.getElementById('instruction-overlay');
+            const text = document.getElementById('instruction-text');
+            overlay.style.display = 'flex';
+
+            if (currentStep === 1) text.innerText = "1. Look at the word or photo.";
+            if (currentStep === 2) {
+                text.innerText = "2. Watch the videos.";
+                document.getElementById('display-container').classList.add('top');
+                document.getElementById('options-grid').style.display = 'grid';
+                for(let i=0; i<3; i++) document.getElementById(`vid${i}`).playbackRate = 0.5;
+            }
+            if (currentStep === 3) text.innerText = "3. Find the match.";
+            if (currentStep === 4) {
+                text.innerText = "4. Do the move!";
+                document.body.classList.add('reveal');
+            }
+        }
+
+        function nextStep() {
+            if (currentStep < 4) {
+                currentStep++;
+                showStep();
+            } else {
+                document.getElementById('instruction-overlay').style.display = 'none';
+                document.getElementById('ready-screen').style.display = 'flex';
+            }
+        }
+
+        // --- ACTUAL GAME SECTION ---
+        function startActualGame() {
+            document.getElementById('ready-screen').style.display = 'none';
+            // 4 Words then 4 Photos
+            fullGameData = [...shuffle(wordPool), ...shuffle(photoPool)];
+            gameIndex = 0;
+            playNextLevel();
+        }
+
+        function renderLevel(data) {
+            document.body.classList.remove('reveal');
+            const slot = document.getElementById('question-slot');
+            slot.innerHTML = data.qType === 'word' ? `<div class="big-word">${data.qVal}</div>` : `<img src="${data.qVal}" class="big-photo">`;
+
+            const shuffledVids = shuffle([...allVideos]);
+            for (let i = 0; i < 3; i++) {
+                const card = document.getElementById(`opt${i}`);
+                const video = document.getElementById(`vid${i}`);
+                const choice = document.getElementById(`choice${i}`);
+                video.src = shuffledVids[i];
+                video.playbackRate = 1.0; 
+                card.classList.remove('correct');
+
+                if (shuffledVids[i] === allVideos[0]) {
+                    card.classList.add('correct');
+                    data.qType === 'word' ? choice.innerHTML = `<img src="${data.correctAns}" class="option-img">` : choice.innerText = data.correctAns;
+                } else {
+                    let wIdx = (shuffledVids[i] === allVideos[1]) ? 0 : 1;
+                    data.qType === 'word' ? choice.innerHTML = `<img src="${data.wrong[wIdx]}" class="option-img">` : choice.innerText = data.wrong[wIdx];
+                }
+            }
+        }
+
+        async function playNextLevel() {
+            if (gameIndex >= fullGameData.length) {
+                document.getElementById('options-grid').style.display = 'none';
+                document.getElementById('display-container').classList.remove('top');
+                document.getElementById('question-slot').innerHTML = "<div class='big-word' style='color:#2ecc71'>Great Job! 🎉</div>";
+                return;
+            }
+
+            const data = fullGameData[gameIndex];
+            renderLevel(data);
+            document.getElementById('options-grid').style.display = 'none';
+            document.getElementById('display-container').classList.remove('top');
+
+            setTimeout(() => {
+                document.getElementById('display-container').classList.add('top');
+                document.getElementById('options-grid').style.display = 'grid';
+                
+                setTimeout(() => {
+                    document.body.classList.add('reveal');
+                    setTimeout(() => {
+                        gameIndex++;
+                        playNextLevel();
+                    }, 6000); 
+                }, 8000); 
+            }, 4000); 
+        }
+
+        function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+    </script>
+</body>
+</html>
